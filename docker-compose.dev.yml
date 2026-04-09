@@ -1,0 +1,44 @@
+# =============================================================================
+# docker-compose.dev.yml — local development overrides
+# =============================================================================
+# Usage:
+#   docker compose -f docker-compose.yml -f docker-compose.dev.yml up --build
+#
+# Differences from production:
+#   • Backend mounts source code for hot-reload
+#   • DB and Qdrant ports exposed on host for direct access / debugging
+#   • Frontend replaced by Vite dev server (npm run dev) — skipped in compose
+# =============================================================================
+
+services:
+
+  app:
+    build:
+      target: runtime       # still use the multi-stage build
+    environment:
+      LOG_LEVEL: debug
+      WORKERS: "1"
+    volumes:
+      # Mount source — uvicorn --reload picks up changes without rebuild
+      - .:/app
+      - /app/venv            # keep container venv, don't overwrite with host
+    command: >
+      uvicorn api.main:app
+        --host 0.0.0.0
+        --port 8000
+        --reload
+        --log-level debug
+
+  db:
+    ports:
+      - "5433:5432"          # expose postgres directly for psql / pgAdmin
+
+  qdrant:
+    ports:
+      - "6333:6333"          # REST API
+      - "6334:6334"          # gRPC
+
+  # Skip nginx in dev — Vite dev server handles proxy (see frontend/vite.config.ts)
+  nginx:
+    profiles:
+      - "production"         # only starts when --profile production is passed

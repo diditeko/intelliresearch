@@ -1,0 +1,112 @@
+# =============================================================================
+# IntelliResearch AI Platform — Python Dependencies
+# =============================================================================
+# Python 3.12+
+# Install: pip install -r requirements.txt
+# =============================================================================
+
+# ---------------------------------------------------------------------------
+# LLM Provider
+# ---------------------------------------------------------------------------
+anthropic>=0.40.0
+langchain-anthropic>=0.3.0
+
+# ---------------------------------------------------------------------------
+# LangChain Core & Integrations
+# ---------------------------------------------------------------------------
+langchain-core>=0.3.0
+langchain-community>=0.3.0
+langchain-text-splitters>=0.3.0
+langchain-classic>=0.1.0          # EnsembleRetriever, ContextualCompressionRetriever
+langchain-qdrant>=0.2.0
+
+# ---------------------------------------------------------------------------
+# LangGraph — Multi-Agent Workflow Orchestration
+# ---------------------------------------------------------------------------
+langgraph>=0.2.0
+
+# ---------------------------------------------------------------------------
+# Vector Database — Qdrant (local embedded + remote)
+# ---------------------------------------------------------------------------
+qdrant-client>=1.7.0
+
+# ---------------------------------------------------------------------------
+# Embeddings
+# ---------------------------------------------------------------------------
+fastembed>=0.3.0                  # FastEmbedEmbeddings (BAAI/bge-small-en-v1.5)
+
+# ---------------------------------------------------------------------------
+# Reranking
+# ---------------------------------------------------------------------------
+flashrank>=0.2.0                  # FlashrankRerank (ms-marco-MultiBERT-L-12)
+
+# ---------------------------------------------------------------------------
+# BM25 (keyword search component of HybridRetriever)
+# ---------------------------------------------------------------------------
+rank-bm25>=0.2.2
+
+# ---------------------------------------------------------------------------
+# Document Parsing
+# ---------------------------------------------------------------------------
+llama-parse>=0.4.0                # LlamaParse for raw PDF → markdown (RAG pipeline)
+aiofiles>=23.0.0                  # Async file I/O in parsing pipeline
+pdfplumber>=0.10.0                # PDF text + table extraction (PDFProcessorTool, primary)
+PyPDF2>=3.0.0                     # PDF fallback (PDFProcessorTool)
+
+# ---------------------------------------------------------------------------
+# Data Processing
+# ---------------------------------------------------------------------------
+pandas>=2.0.0                     # CSVProcessorTool, data analysis
+openpyxl>=3.1.0                   # Excel (.xlsx) support for pandas
+numpy>=1.26.0                     # Used by AnalystAgent (safe_json_dumps)
+
+# ---------------------------------------------------------------------------
+# Web Tools
+# ---------------------------------------------------------------------------
+requests>=2.31.0                  # WebScraperTool, APIClientTool
+beautifulsoup4>=4.12.0            # HTML content extraction (WebScraperTool)
+lxml>=5.0.0                       # Fast HTML parser backend for BeautifulSoup
+tavily-python>=0.3.0              # TavilySearchTool (web search)
+urllib3>=2.0.0                    # HTTP client (requests dependency)
+
+# ---------------------------------------------------------------------------
+# FastAPI — REST API
+# ---------------------------------------------------------------------------
+fastapi>=0.115.0
+uvicorn[standard]>=0.30.0         # ASGI server (includes websockets, httptools)
+python-multipart>=0.0.9           # Required for UploadFile / multipart form data
+starlette>=0.41.0                 # FastAPI foundation (included transitively)
+
+# ---------------------------------------------------------------------------
+# Pydantic — Data Validation
+# ---------------------------------------------------------------------------
+pydantic>=2.0.0
+pydantic-settings>=2.0.0
+
+# ---------------------------------------------------------------------------
+# Database — SQLAlchemy Async
+# ---------------------------------------------------------------------------
+sqlalchemy[asyncio]>=2.0.0        # ORM + async support
+aiosqlite>=0.19.0                 # SQLite async driver (local dev / testing)
+asyncpg>=0.29.0                   # PostgreSQL async driver (production)
+
+# ---------------------------------------------------------------------------
+# Report Generation
+# ---------------------------------------------------------------------------
+python-docx>=1.0.0                # DOCX export (ExportService)
+reportlab>=4.0.0                  # PDF export (ExportService)
+markdown>=3.5.0                   # Markdown → HTML conversion
+jinja2>=3.1.0                     # Template rendering (HTML reports)
+
+# ---------------------------------------------------------------------------
+# Data Visualization
+# ---------------------------------------------------------------------------
+plotly>=5.18.0                    # Interactive charts (ChartGeneratorTool, primary)
+matplotlib>=3.8.0                 # Static charts (ChartGeneratorTool, fallback)
+kaleido>=0.2.1                    # Plotly static image export
+
+# ---------------------------------------------------------------------------
+# Configuration & Environment
+# ---------------------------------------------------------------------------
+python-dotenv>=1.0.0              # .env file loading
+pyyaml>=6.0.0                     # rag_config.yaml loading

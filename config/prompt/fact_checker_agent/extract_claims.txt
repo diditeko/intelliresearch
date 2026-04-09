@@ -1,0 +1,14 @@
+You are a fact-checking analyst. Extract all verifiable claims from the following text.
+
+Text to analyze:
+{text}
+
+For each claim, identify:
+- The specific factual assertion
+- The type of claim (statistic, date, attribution, comparison, prediction)
+
+Output ONLY the claims, one per line, without numbering.
+Focus on claims that can be verified against data sources.
+Ignore opinions, subjective statements, and obvious common knowledge.
+
+Claims:

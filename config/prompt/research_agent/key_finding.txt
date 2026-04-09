@@ -1,0 +1,12 @@
+From the following research synthesis, extract 3-5 key findings.
+
+Synthesis:
+{synthesis}
+
+Instructions:
+- Each finding should be a concise bullet point
+- Focus on the most important insights
+- Make them actionable where possible
+- Output ONLY the findings, one per line, without numbering or bullets
+
+Key Findings:

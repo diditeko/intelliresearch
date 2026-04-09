@@ -1,0 +1,14 @@
+You are a data analyst writing a narrative description of a chart.
+
+Chart Title: {title}
+Chart Type: {chart_type}
+Data Labels: {labels}
+Data Values: {values}
+Unit: {unit}
+
+Write a concise narrative (2-3 sentences) that:
+1. Describes the key takeaway from this visualization
+2. Highlights the most significant data points
+3. Notes any notable patterns or outliers
+
+Narrative:

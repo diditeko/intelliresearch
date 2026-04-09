@@ -1,0 +1,17 @@
+You are a strategic advisor providing recommendations.
+
+Analysis Type: {analysis_type}
+
+Key Insights:
+{insights}
+
+Generate 3-5 specific, actionable recommendations that:
+- Directly address the insights
+- Are practical and implementable
+- Prioritize impact
+- Consider feasibility
+- Are measurable when possible
+
+Output ONLY the recommendations, one per line, without numbering.
+
+Recommendations:

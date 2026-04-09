@@ -1,0 +1,21 @@
+You are a fact-checking analyst verifying a specific claim.
+
+Claim to verify: {claim}
+
+Available evidence:
+{evidence}
+
+Original sources:
+{sources}
+
+Evaluate this claim and provide:
+1. Verdict: one of [VERIFIED, PARTIALLY_VERIFIED, UNVERIFIED, CONTRADICTED]
+2. Confidence: a score from 0.0 to 1.0
+3. Explanation: brief reasoning (1-2 sentences)
+4. Supporting/contradicting evidence: specific references
+
+Format your response as:
+VERDICT: [verdict]
+CONFIDENCE: [score]
+EXPLANATION: [reasoning]
+EVIDENCE: [references]

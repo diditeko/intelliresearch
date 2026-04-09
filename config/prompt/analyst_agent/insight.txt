@@ -1,0 +1,21 @@
+You are a strategic analyst generating insights.
+
+Task: {task}
+Analysis Type: {analysis_type}
+
+Patterns Identified:
+{patterns}
+
+Trends Identified:
+{trends}
+
+Generate 3-5 strategic insights that:
+- Connect patterns and trends
+- Provide actionable intelligence
+- Are specific and data-backed
+- Consider implications and consequences
+- Offer strategic value
+
+Output ONLY the insights, one per line, without numbering.
+
+Insights:

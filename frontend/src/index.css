@@ -1,0 +1,75 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  * { box-sizing: border-box; }
+
+  html, body, #root {
+    height: 100%;
+    margin: 0;
+    padding: 0;
+  }
+
+  /* ── Dark mode (default) ── */
+  :root {
+    --bg-app:        #09090b; /* zinc-950 */
+    --bg-sidebar:    #18181b; /* zinc-900 */
+    --bg-header:     rgba(24,24,27,0.6);
+    --bg-input:      rgba(24,24,27,0.4);
+    --bg-bubble-ai:  transparent;
+    --bg-bubble-usr: #2563eb; /* blue-600 */
+    --bg-card:       rgba(39,39,42,0.5); /* zinc-800/50 */
+    --bg-card-hover: rgba(39,39,42,0.8);
+    --border:        #27272a; /* zinc-800 */
+    --text-primary:  #f4f4f5; /* zinc-100 */
+    --text-secondary:#a1a1aa; /* zinc-400 */
+    --text-muted:    #52525b; /* zinc-600 */
+    --scrollbar:     #3f3f46;
+    --scrollbar-hov: #52525b;
+  }
+
+  /* ── Light mode ── */
+  html.light {
+    --bg-app:        #f8fafc; /* slate-50 */
+    --bg-sidebar:    #f1f5f9; /* slate-100 */
+    --bg-header:     rgba(241,245,249,0.8);
+    --bg-input:      rgba(241,245,249,0.6);
+    --bg-bubble-ai:  transparent;
+    --bg-bubble-usr: #2563eb;
+    --bg-card:       rgba(226,232,240,0.6); /* slate-200/60 */
+    --bg-card-hover: rgba(226,232,240,0.9);
+    --border:        #e2e8f0; /* slate-200 */
+    --text-primary:  #0f172a; /* slate-900 */
+    --text-secondary:#475569; /* slate-600 */
+    --text-muted:    #94a3b8; /* slate-400 */
+    --scrollbar:     #cbd5e1;
+    --scrollbar-hov: #94a3b8;
+  }
+
+  body {
+    background-color: var(--bg-app);
+    color: var(--text-primary);
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    transition: background-color 0.2s ease, color 0.2s ease;
+  }
+
+  ::-webkit-scrollbar { width: 4px; height: 4px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--scrollbar); border-radius: 2px; }
+  ::-webkit-scrollbar-thumb:hover { background: var(--scrollbar-hov); }
+}
+
+@layer utilities {
+  .bg-green-500\/8 { background-color: rgb(34 197 94 / 0.08); }
+
+  /* Theme-aware aliases used across components */
+  .bg-app       { background-color: var(--bg-app); }
+  .bg-sidebar   { background-color: var(--bg-sidebar); }
+  .bg-card-th   { background-color: var(--bg-card); }
+  .border-th    { border-color: var(--border); }
+  .text-primary-th  { color: var(--text-primary); }
+  .text-secondary-th{ color: var(--text-secondary); }
+  .text-muted-th    { color: var(--text-muted); }
+}

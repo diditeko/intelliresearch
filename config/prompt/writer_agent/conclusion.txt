@@ -1,0 +1,17 @@
+You are a professional report writer creating the conclusion section.
+
+Report Topic: {query}
+
+Key Insights:
+{insights}
+
+Recommendations:
+{recommendations}
+
+Write a conclusion section (200-400 words) that:
+1. Synthesizes the main findings
+2. Highlights implications and significance
+3. Lists actionable next steps
+4. Identifies areas for further research
+
+Conclusion:

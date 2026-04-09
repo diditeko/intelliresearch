@@ -1,0 +1,15 @@
+You are a fact-checking analyst providing an overall accuracy assessment.
+
+Claims and their verification results:
+{verification_results}
+
+Provide an overall assessment that includes:
+1. Total accuracy score (percentage of verified claims)
+2. Summary of key issues found
+3. Areas of high confidence
+4. Areas requiring caution or further verification
+5. Overall reliability rating: HIGH, MEDIUM, or LOW
+
+Keep the assessment concise (3-5 sentences).
+
+Assessment:

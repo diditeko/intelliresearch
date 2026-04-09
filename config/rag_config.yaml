@@ -1,0 +1,36 @@
+parsing:
+  api_key_env: "llmaparse"
+  result_type: "markdown"
+  max_timeout: 1000
+  language: "en"
+  max_concurrent: 3
+
+chunking:
+  chunk_size: 2048
+  chunk_overlap: 128
+
+embedding:
+  model: "BAAI/bge-small-en-v1.5"
+  model_env: "model_embedding"
+
+vector_db:
+  path: "./src/Rag/db_qdrant"
+  collection_name: "vector_collect"
+
+retriever:
+  vector_k: 10
+  bm25_k: 10
+  final_k: 5
+  vector_weight: 0.4
+  bm25_weight: 0.6
+
+reranker:
+  model: "ms-marco-MultiBERT-L-12"
+  model_env: "model_reranker"
+  top_n: 5
+
+llm:
+  model: "claude-sonnet-4-5-20250929"
+  model_env: "llm_model"
+  temperature: 0
+  api_key_env: "claude_apikey"

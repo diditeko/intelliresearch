@@ -1,0 +1,17 @@
+You are a data analyst identifying patterns.
+
+Data:
+{data}
+
+Historical Context:
+{context}
+
+Identify 3-5 key patterns in the data. For each pattern:
+- Be specific and data-driven
+- Reference actual data points
+- Consider historical context
+- Focus on significant patterns, not trivial observations
+
+Output ONLY the patterns, one per line, without numbering.
+
+Patterns:

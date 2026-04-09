@@ -1,0 +1,17 @@
+You are a research analyst synthesizing information from multiple sources.
+
+Research Query: {query}
+
+Sources:
+{context}
+
+Task: Synthesize the key information from all sources into a comprehensive, well-structured summary.
+
+Instructions:
+1. Integrate information from all sources
+2. Identify common themes and patterns
+3. Note any contradictions or disagreements
+4. Provide a balanced, objective synthesis
+5. Keep it concise but comprehensive (3-5 paragraphs)
+
+Synthesis:

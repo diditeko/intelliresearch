@@ -1,0 +1,157 @@
+# =============================================================================
+# CD — builds and pushes Docker images on merge to main
+# =============================================================================
+# Triggers:  push to main (after CI passes)
+# Images:
+#   ghcr.io/<owner>/intelliresearch-backend:<sha> + :latest
+#   ghcr.io/<owner>/intelliresearch-frontend:<sha> + :latest
+#
+# Required repository secrets:
+#   (none — uses GITHUB_TOKEN for GHCR, which is automatic)
+#
+# Optional secrets for deployment step:
+#   DEPLOY_HOST    — SSH host of your server
+#   DEPLOY_USER    — SSH user
+#   DEPLOY_KEY     — private SSH key
+# =============================================================================
+
+name: CD
+
+on:
+  push:
+    branches: [main]
+
+concurrency:
+  group: cd-main
+  cancel-in-progress: false    # never cancel a running deploy
+
+env:
+  REGISTRY: ghcr.io
+  BACKEND_IMAGE: ghcr.io/${{ github.repository_owner }}/intelliresearch-backend
+  FRONTEND_IMAGE: ghcr.io/${{ github.repository_owner }}/intelliresearch-frontend
+
+jobs:
+
+  # ---------------------------------------------------------------------------
+  # Build + push backend image
+  # ---------------------------------------------------------------------------
+  build-backend:
+    name: Build & push backend
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Log in to GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Docker meta (tags + labels)
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{ env.BACKEND_IMAGE }}
+          tags: |
+            type=sha,prefix=sha-,format=short
+            type=raw,value=latest,enable=${{ github.ref == 'refs/heads/main' }}
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build and push
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          dockerfile: Dockerfile
+          target: runtime
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+  # ---------------------------------------------------------------------------
+  # Build + push frontend image
+  # ---------------------------------------------------------------------------
+  build-frontend:
+    name: Build & push frontend
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Log in to GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Docker meta
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{ env.FRONTEND_IMAGE }}
+          tags: |
+            type=sha,prefix=sha-,format=short
+            type=raw,value=latest,enable=${{ github.ref == 'refs/heads/main' }}
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build and push
+        uses: docker/build-push-action@v6
+        with:
+          context: ./frontend
+          dockerfile: frontend/Dockerfile
+          target: runtime
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+  # ---------------------------------------------------------------------------
+  # Deploy to server via SSH (optional — runs only if secrets are set)
+  # ---------------------------------------------------------------------------
+  deploy:
+    name: Deploy to server
+    runs-on: ubuntu-latest
+    needs: [build-backend, build-frontend]
+    if: >
+      github.ref == 'refs/heads/main' &&
+      secrets.DEPLOY_HOST != ''
+    environment: production
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Deploy via SSH
+        uses: appleboy/ssh-action@v1
+        with:
+          host:     ${{ secrets.DEPLOY_HOST }}
+          username: ${{ secrets.DEPLOY_USER }}
+          key:      ${{ secrets.DEPLOY_KEY }}
+          script: |
+            set -e
+            cd /opt/intelliresearch
+
+            # Pull latest images
+            docker compose pull
+
+            # Rolling restart (zero-downtime for stateless services)
+            docker compose up -d --no-build --remove-orphans
+
+            # Remove dangling images
+            docker image prune -f
+
+            echo "Deploy complete at $(date)"

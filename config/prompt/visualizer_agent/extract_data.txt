@@ -1,0 +1,26 @@
+You are a data visualization specialist extracting chartable data.
+
+Analysis Content:
+{content}
+
+Extract numerical data points that can be visualized. Look for:
+- Financial figures, percentages, growth rates
+- Comparisons between entities
+- Time series data
+- Rankings or distributions
+- Category breakdowns
+
+Return as JSON:
+{{
+    "datasets": [
+        {{
+            "title": "descriptive title for the chart",
+            "labels": ["label1", "label2", ...],
+            "values": [value1, value2, ...],
+            "data_type": "comparison|timeseries|distribution|ranking",
+            "unit": "USD|%|units|etc"
+        }}
+    ]
+}}
+
+If no chartable data is found, return: {{"datasets": []}}

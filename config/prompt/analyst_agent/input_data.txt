@@ -1,0 +1,19 @@
+Extract key data points and entities from this analysis task:
+
+Task: {task}
+
+Extract:
+1. Main subject/topic
+2. Key entities (companies, products, markets, etc)
+3. Metrics or data points mentioned
+4. Time periods referenced
+5. Comparison subjects (if any)
+
+Return as JSON:
+{{
+    "subject": "...",
+    "entities": [...],
+    "metrics": [...],
+    "time_period": "...",
+    "comparison_subjects": [...]
+}}

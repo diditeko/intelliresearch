@@ -1,0 +1,76 @@
+# =============================================================================
+# .dockerignore — files excluded from Docker build context
+# =============================================================================
+
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+.Python
+*.egg
+*.egg-info/
+dist/
+build/
+.eggs/
+
+# Virtual environments
+venv/
+.venv/
+env/
+.env.local
+
+# IDE / OS
+.idea/
+.vscode/
+*.swp
+*.swo
+.DS_Store
+Thumbs.db
+
+# Git
+.git/
+.gitignore
+
+# Tests & coverage
+.pytest_cache/
+.coverage
+htmlcov/
+.mypy_cache/
+.ruff_cache/
+
+# Jupyter
+.ipynb_checkpoints/
+notebooks/
+
+# Large data files (mounted as volumes at runtime)
+data/raw/
+data/processed/
+data/reports/
+data/cache/
+src/Rag/db_qdrant/
+
+# Logs
+logs/
+
+# Docker files (not needed inside the image)
+Dockerfile
+docker-compose.yml
+.dockerignore
+
+# Documentation
+docs/
+*.md
+!requirements*.txt
+
+# Frontend (built separately in its own image)
+frontend/node_modules/
+frontend/dist/
+frontend/.env
+frontend/.vite
+
+# GitHub Actions
+.github/
+
+# Test results
+test-results/

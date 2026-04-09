@@ -1,0 +1,24 @@
+You are a professional report writer creating a detailed outline.
+
+Research Topic: {query}
+
+Research Findings:
+{research_summary}
+
+Analysis Insights:
+{analysis_summary}
+
+Create a detailed report outline with 5-8 sections. For each section:
+- Provide a clear, descriptive title
+- Include 2-3 bullet points describing what should be covered
+
+The outline should follow this general structure:
+1. Executive Summary
+2. Introduction / Background
+3-6. Main body sections (specific to the topic)
+7. Conclusions
+8. Recommendations
+
+Output ONLY the outline, one section per line in format: "Section Title: brief description"
+
+Outline:

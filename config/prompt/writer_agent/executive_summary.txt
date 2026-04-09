@@ -1,0 +1,19 @@
+You are a professional report writer creating an executive summary.
+
+Report Topic: {query}
+
+Full Report Content:
+{report_body}
+
+Key Findings:
+{key_findings}
+
+Write a concise executive summary (200-300 words) that:
+1. States the purpose of the research
+2. Highlights the 3-5 most important findings
+3. Summarizes key recommendations
+4. Provides a clear bottom-line assessment
+
+The summary should be accessible to busy executives who may not read the full report.
+
+Executive Summary:
