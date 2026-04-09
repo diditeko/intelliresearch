@@ -291,50 +291,20 @@ class BaseAgent(ABC):
     
     def _think(self, task: str, observations: List[str], context: Dict = None) -> List[str]:
         """
-        Think - Reason about the task and observations
-        
-        This is where agent decides strategy using LLM
+        Think — lightweight strategy note.
+
+        The previous implementation ran an extra LLM round-trip per agent
+        (~5s × 5 agents) for telemetry that was never consumed downstream.
+        It now returns a synthetic thought so ``_process_task`` does all the
+        real reasoning in a single call.
         """
-        thoughts = []
-        
-        try:
-            logger.info(f"🧠 {self.name} - Analyzing task and planning approach...")
-            
-            # Create thinking prompt
-            thinking_prompt = f"""
-        You are {self.name}, a {self.role.value} agent.
-
-        Task: {task}
-
-        Observations:
-        {chr(10).join(observations) if observations else "No prior observations"}
-
-        Based on this task and observations, think through:
-        1. What is being asked?
-        2. What information do I have?
-        3. What approach should I take?
-        4. What are potential challenges?
-
-        Provide concise reasoning in 2-3 sentences.
-        """
-                    
-            # Use LLM to generate thoughts
-            response = self.llm.invoke(thinking_prompt)
-            thought = response.content if hasattr(response, 'content') else str(response)
-            
-            thoughts.append(thought)
-            self.state.add_thought(thought)
-            
-            logger.info(f"  ✓ Strategy planned")
-            logger.debug(f"  Thought: {thought[:150]}...")
-            
-        except Exception as e:
-            logger.warning(f"  ⚠ Thinking step failed: {str(e)}")
-            default_thought = f"Proceeding with standard approach for {self.role.value} task"
-            thoughts.append(default_thought)
-            self.state.add_thought(default_thought)
-        
-        return thoughts
+        obs_count = len(observations) if observations else 0
+        thought = (
+            f"{self.role.value}: proceeding with standard approach "
+            f"({obs_count} observations, {'context available' if context else 'no context'})."
+        )
+        self.state.add_thought(thought)
+        return [thought]
     
     # ========================================================================
     # COMMUNICATION METHODS

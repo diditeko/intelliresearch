@@ -1,7 +1,6 @@
-import { Plus, MessageSquare } from 'lucide-react'
+import { Plus, MessageSquare, Sparkles } from 'lucide-react'
 import { clsx } from 'clsx'
 import { formatDistanceToNow } from 'date-fns'
-import { useTheme } from '../../contexts/ThemeContext'
 import type { ChatSession } from '../../types/chat'
 
 interface Props {
@@ -11,77 +10,95 @@ interface Props {
   onNew: () => void
 }
 
+/**
+ * Premium sidebar — token-driven, supports both light and dark themes via
+ * CSS variables. Uses surface tokens instead of hardcoded zinc/slate.
+ */
 export function ChatSidebar({ sessions, activeId, onSelect, onNew }: Props) {
-  const { theme } = useTheme()
-  const dark = theme === 'dark'
-
   return (
-    <aside className={clsx(
-      'w-64 flex flex-col h-full border-r transition-colors duration-200',
-      dark ? 'bg-zinc-900 border-zinc-800' : 'bg-slate-100 border-slate-200',
-    )}>
+    <aside className="relative w-64 flex flex-col h-full border-r border-th bg-card-th z-10">
       {/* Header */}
-      <div className={clsx(
-        'flex items-center justify-between px-4 py-4 border-b',
-        dark ? 'border-zinc-800' : 'border-slate-200',
-      )}>
-        <div className="flex items-center gap-2">
-          <div className="w-6 h-6 rounded-lg bg-gradient-to-br from-purple-500 to-blue-600 flex items-center justify-center">
-            <span className="text-white text-xs font-bold">IR</span>
+      <div className="flex items-center justify-between px-4 py-4 border-b border-th">
+        <div className="flex items-center gap-2.5 min-w-0">
+          <div
+            className="w-8 h-8 rounded-xl flex items-center justify-center shrink-0 shadow-[var(--shadow-sm)]"
+            style={{
+              background:
+                'radial-gradient(circle at 30% 20%, var(--accent-strong), var(--accent) 60%, var(--surface-overlay) 100%)',
+            }}
+            aria-hidden
+          >
+            <Sparkles className="w-4 h-4 text-[color:var(--accent-fg)]" strokeWidth={2.5} />
           </div>
-          <span className={clsx('text-sm font-semibold', dark ? 'text-zinc-100' : 'text-slate-800')}>
-            IntelliResearch
-          </span>
+          <div className="min-w-0">
+            <p className="font-display text-[0.95rem] tracking-tight text-primary-th truncate leading-tight">
+              IntelliResearch
+            </p>
+            <p className="text-[0.6rem] uppercase tracking-[0.14em] text-muted-th">
+              Workspace
+            </p>
+          </div>
         </div>
         <button
+          type="button"
           onClick={onNew}
-          className={clsx(
-            'p-1.5 rounded-lg transition-colors',
-            dark
-              ? 'hover:bg-zinc-800 text-zinc-400 hover:text-zinc-200'
-              : 'hover:bg-slate-200 text-slate-500 hover:text-slate-700',
-          )}
+          className="w-8 h-8 rounded-xl flex items-center justify-center border border-th bg-app text-accent-th transition-all duration-200 hover:border-strong-th hover:shadow-[var(--shadow-sm)]"
           title="New chat"
+          aria-label="New chat"
         >
           <Plus className="w-4 h-4" />
         </button>
       </div>
 
+      {/* Section label */}
+      <div className="px-4 pt-4 pb-2">
+        <p className="text-[0.6rem] uppercase tracking-[0.14em] text-muted-th">
+          Recent
+        </p>
+      </div>
+
       {/* Session list */}
-      <div className="flex-1 overflow-y-auto py-2">
+      <div className="flex-1 overflow-y-auto px-2 pb-2">
         {sessions.length === 0 ? (
-          <p className={clsx('text-xs px-4 py-3', dark ? 'text-zinc-600' : 'text-slate-400')}>
-            No chats yet
-          </p>
+          <p className="text-xs px-3 py-3 text-muted-th">No chats yet</p>
         ) : (
-          sessions.map(s => (
-            <button
-              key={s.id}
-              onClick={() => onSelect(s.id)}
-              className={clsx(
-                'w-full text-left px-3 py-2.5 mx-1 rounded-lg group transition-colors flex items-start gap-2.5',
-                s.id === activeId
-                  ? dark ? 'bg-zinc-800 text-zinc-100' : 'bg-slate-200 text-slate-900'
-                  : dark
-                    ? 'text-zinc-400 hover:bg-zinc-800/60 hover:text-zinc-200'
-                    : 'text-slate-500 hover:bg-slate-200/70 hover:text-slate-700',
-              )}
-            >
-              <MessageSquare className="w-3.5 h-3.5 mt-0.5 shrink-0 opacity-60" />
-              <div className="flex-1 min-w-0">
-                <p className="text-xs font-medium truncate">{s.title}</p>
-                <p className={clsx('text-[10px] mt-0.5', dark ? 'text-zinc-600' : 'text-slate-400')}>
-                  {formatDistanceToNow(new Date(s.createdAt), { addSuffix: true })}
-                </p>
-              </div>
-            </button>
-          ))
+          <div className="space-y-1">
+            {sessions.map(s => {
+              const active = s.id === activeId
+              return (
+                <button
+                  key={s.id}
+                  type="button"
+                  onClick={() => onSelect(s.id)}
+                  className={clsx(
+                    'w-full text-left px-3 py-2.5 rounded-xl group transition-all duration-200 flex items-start gap-2.5 border',
+                    active
+                      ? 'border-[color:var(--accent-soft)] bg-[color:var(--accent-soft)] text-primary-th'
+                      : 'border-transparent text-muted-th hover:bg-overlay-th hover:text-primary-th hover:border-th',
+                  )}
+                >
+                  <MessageSquare
+                    className={clsx(
+                      'w-3.5 h-3.5 mt-0.5 shrink-0 transition-colors',
+                      active ? 'text-accent-th' : 'opacity-60',
+                    )}
+                  />
+                  <div className="flex-1 min-w-0">
+                    <p className="text-xs font-medium truncate">{s.title}</p>
+                    <p className="text-[10px] mt-0.5 text-muted-th">
+                      {formatDistanceToNow(new Date(s.createdAt), { addSuffix: true })}
+                    </p>
+                  </div>
+                </button>
+              )
+            })}
+          </div>
         )}
       </div>
 
       {/* Footer */}
-      <div className={clsx('px-4 py-3 border-t', dark ? 'border-zinc-800' : 'border-slate-200')}>
-        <p className={clsx('text-[10px] text-center', dark ? 'text-zinc-600' : 'text-slate-400')}>
+      <div className="px-4 py-3 border-t border-th">
+        <p className="text-[10px] text-center text-muted-th">
           Multi-agent AI research platform
         </p>
       </div>

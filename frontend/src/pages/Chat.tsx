@@ -39,10 +39,17 @@ export default function Chat() {
   }, [dispatch])
 
   return (
-    <div className={clsx(
-      'flex h-screen overflow-hidden transition-colors duration-200',
-      theme === 'dark' ? 'bg-zinc-950 text-zinc-100' : 'bg-slate-50 text-slate-900',
-    )}>
+    <div className="relative flex h-screen overflow-hidden bg-app text-primary-th">
+      {/* Ambient atmosphere — soft copper aurora behind everything */}
+      <div
+        aria-hidden
+        className="pointer-events-none absolute inset-0 opacity-60"
+        style={{
+          background:
+            'radial-gradient(900px 500px at 15% 10%, color-mix(in oklch, var(--accent) 12%, transparent), transparent 60%), radial-gradient(700px 400px at 85% 90%, color-mix(in oklch, var(--accent-strong) 10%, transparent), transparent 60%)',
+        }}
+      />
+
       {/* Sidebar */}
       <ChatSidebar
         sessions={sessions}
@@ -52,37 +59,32 @@ export default function Chat() {
       />
 
       {/* Main area */}
-      <div className="flex flex-col flex-1 min-w-0">
+      <div className="relative flex flex-col flex-1 min-w-0">
         {/* Top bar */}
-        <header className={clsx(
-          'flex items-center px-5 py-3 border-b shrink-0 backdrop-blur-sm',
-          theme === 'dark'
-            ? 'border-zinc-800 bg-zinc-900/60'
-            : 'border-slate-200 bg-white/80',
-        )}>
+        <header className="glass flex items-center px-6 py-3 border-b border-th shrink-0">
           <div className="flex-1 min-w-0">
-            <h1 className={clsx(
-              'text-sm font-medium truncate',
-              theme === 'dark' ? 'text-zinc-200' : 'text-slate-800',
-            )}>
+            <h1 className="font-display text-[1.05rem] tracking-tight text-primary-th truncate">
               {activeSession?.title ?? 'New chat'}
             </h1>
+            <p className="text-[0.65rem] uppercase tracking-[0.14em] text-muted-th">
+              {activeSession?.messages.length
+                ? `${activeSession.messages.length} message${activeSession.messages.length === 1 ? '' : 's'}`
+                : 'Start a new conversation'}
+            </p>
           </div>
 
           <div className="flex items-center gap-2 ml-3">
-            {/* Agent status */}
             <AgentStatusBadge />
 
             {/* Docs toggle */}
             <button
+              type="button"
               onClick={() => setDocsOpen(o => !o)}
               className={clsx(
-                'flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs transition-colors',
+                'flex items-center gap-1.5 px-3 py-1.5 rounded-2xl text-xs border transition-all duration-200',
                 docsOpen
-                  ? 'bg-purple-500/20 text-purple-500'
-                  : theme === 'dark'
-                    ? 'text-zinc-400 hover:bg-zinc-800 hover:text-zinc-200'
-                    : 'text-slate-500 hover:bg-slate-100 hover:text-slate-700',
+                  ? 'btn-accent border-transparent'
+                  : 'border-th bg-card-th text-muted-th hover:border-strong-th hover:text-primary-th',
               )}
               title="Documents"
             >
@@ -92,14 +94,11 @@ export default function Chat() {
 
             {/* Theme toggle */}
             <button
+              type="button"
               onClick={toggle}
-              className={clsx(
-                'p-2 rounded-lg transition-colors',
-                theme === 'dark'
-                  ? 'text-zinc-400 hover:bg-zinc-800 hover:text-yellow-400'
-                  : 'text-slate-500 hover:bg-slate-100 hover:text-amber-500',
-              )}
+              className="w-9 h-9 rounded-2xl flex items-center justify-center border border-th bg-card-th text-accent-th transition-all duration-200 hover:border-strong-th hover:shadow-[var(--shadow-sm)]"
               title={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+              aria-label="Toggle theme"
             >
               {theme === 'dark'
                 ? <Sun className="w-4 h-4" />
@@ -107,43 +106,40 @@ export default function Chat() {
               }
             </button>
 
-            {/* WS status */}
-            <div className="flex items-center gap-1.5">
-              <span className={clsx(
-                'w-2 h-2 rounded-full',
-                chatSocket.connected ? 'bg-green-500' : 'bg-zinc-500',
-              )} />
-              <span className={clsx(
-                'text-xs',
-                theme === 'dark' ? 'text-zinc-500' : 'text-slate-400',
-              )}>
-                {chatSocket.connected ? 'Connected' : 'Connecting…'}
+            {/* WS status pill */}
+            <div className="pill" title={chatSocket.connected ? 'Connected' : 'Connecting'}>
+              <span
+                className="w-1.5 h-1.5 rounded-full"
+                style={{
+                  background: chatSocket.connected ? 'var(--success)' : 'var(--text-faint)',
+                  boxShadow: chatSocket.connected
+                    ? '0 0 0 3px color-mix(in oklch, var(--success) 22%, transparent)'
+                    : 'none',
+                }}
+              />
+              <span className="hidden sm:inline">
+                {chatSocket.connected ? 'Live' : 'Connecting'}
               </span>
             </div>
           </div>
         </header>
 
         {/* Body */}
-        <div className="flex flex-1 min-h-0">
+        <div className="relative flex flex-1 min-h-0">
           <div className="flex flex-col flex-1 min-w-0">
             <MessageList messages={activeSession?.messages ?? []} />
-            <div className={clsx(
-              'shrink-0 px-4 pb-4 pt-2 border-t',
-              theme === 'dark'
-                ? 'border-zinc-800 bg-zinc-900/40'
-                : 'border-slate-200 bg-white/60',
-            )}>
-              <ChatInput
-                onSend={handleSend}
-                disabled={isBusy}
-                placeholder={isBusy ? 'Research in progress…' : undefined}
-              />
-              <p className={clsx(
-                'text-[10px] text-center mt-2',
-                theme === 'dark' ? 'text-zinc-700' : 'text-slate-400',
-              )}>
-                IntelliResearch · Press Enter to send · Shift+Enter for new line
-              </p>
+
+            <div className="shrink-0 px-6 pb-6 pt-3 border-t border-th bg-app">
+              <div className="max-w-3xl mx-auto">
+                <ChatInput
+                  onSend={handleSend}
+                  disabled={isBusy}
+                  placeholder={isBusy ? 'Research in progress…' : undefined}
+                />
+                <p className="text-[10px] text-center mt-2 text-muted-th tracking-wide">
+                  IntelliResearch may produce inaccurate information about people, places, or facts.
+                </p>
+              </div>
             </div>
           </div>
 

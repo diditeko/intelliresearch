@@ -145,10 +145,11 @@ export const chatSlice = createSlice({
         case 'intent':
           msg.thinking = false
           msg.intent = payload.intent as Intent
-          if (payload.intent === 'research') {
+          // Both "research" (legacy) and "complex" (new SmartOrchestrator) trigger
+          // the multi-agent pipeline UI.
+          if (payload.intent === 'research' || payload.intent === 'complex') {
             msg.agents = initAgentCards()
-          }
-          if (payload.intent !== 'research') {
+          } else {
             msg.agents = undefined
           }
           // count every classified query
@@ -159,7 +160,11 @@ export const chatSlice = createSlice({
           msg.thinking = false
           if (!msg.agents) msg.agents = initAgentCards()
           const card = msg.agents.find(a => a.name === payload.agent)
-          if (card) card.status = 'running'
+          if (card) {
+            card.status = 'running'
+            card.startedAt = Date.now()
+            card.completedAt = undefined
+          }
           // track active agents
           if (!stats.activeAgents.includes(payload.agent)) {
             stats.activeAgents.push(payload.agent)
@@ -172,7 +177,10 @@ export const chatSlice = createSlice({
 
         case 'agent_done': {
           const card = msg.agents?.find(a => a.name === payload.agent)
-          if (card) card.status = 'done'
+          if (card) {
+            card.status = 'done'
+            card.completedAt = Date.now()
+          }
           stats.activeAgents = stats.activeAgents.filter(a => a !== payload.agent)
           const rec = stats.perAgent[payload.agent] ?? { runs: 0, success: 0, failed: 0 }
           rec.success++
@@ -182,7 +190,11 @@ export const chatSlice = createSlice({
 
         case 'agent_failed': {
           const card = msg.agents?.find(a => a.name === payload.agent)
-          if (card) { card.status = 'failed'; card.error = payload.error }
+          if (card) {
+            card.status = 'failed'
+            card.error = payload.error
+            card.completedAt = Date.now()
+          }
           stats.activeAgents = stats.activeAgents.filter(a => a !== payload.agent)
           const rec = stats.perAgent[payload.agent] ?? { runs: 0, success: 0, failed: 0 }
           rec.failed++
@@ -209,7 +221,12 @@ export const chatSlice = createSlice({
             cost_summary: payload.cost_summary,
           }
           if (payload.research?.sources) msg.sources = payload.research.sources as Source[]
-          msg.agents?.forEach(a => { if (a.status !== 'failed') a.status = 'done' })
+          msg.agents?.forEach(a => {
+            if (a.status !== 'failed') {
+              a.status = 'done'
+              if (!a.completedAt) a.completedAt = Date.now()
+            }
+          })
           stats.successCount++
           stats.activeAgents = []
           state.pendingSessionId = null

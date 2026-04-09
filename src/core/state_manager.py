@@ -16,6 +16,16 @@ def append_list(left: List[str], right: List[str]) -> List[str]:
     return left + right
 
 
+def pick_last(_left: str, right: str) -> str:
+    """Reducer that takes the latest writer — safe for parallel nodes."""
+    return right or _left
+
+
+def add_ints(left: int, right: int) -> int:
+    """Reducer that sums concurrent integer updates."""
+    return (left or 0) + (right or 0)
+
+
 class ResearchState(TypedDict):
     """
     LangGraph state flowing through the multi-agent workflow.
@@ -34,12 +44,12 @@ class ResearchState(TypedDict):
     visualizations: Optional[List[Dict[str, Any]]]
     report: Optional[Dict[str, Any]]
 
-    # Workflow tracking
-    current_agent: str
+    # Workflow tracking  (reducers allow safe parallel updates)
+    current_agent: Annotated[str, pick_last]
     agent_outputs: Annotated[Dict[str, Any], merge_dicts]
     errors: Annotated[List[str], append_list]
     status: str  # "running", "completed", "failed"
-    retry_count: int
+    retry_count: Annotated[int, add_ints]
 
 
 def create_initial_state(query: str, config: Optional[Dict] = None) -> ResearchState:

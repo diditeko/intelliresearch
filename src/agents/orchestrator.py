@@ -48,30 +48,34 @@ class Orchestrator:
         self.config = config or {}
         self.output_dir = output_dir
 
-        # Create LLM instance
-        llm = llm_provider.get_llm()
+        # Tiered LLM instances:
+        #   - quality (Sonnet) for synthesis-heavy agents
+        #   - fast (Haiku) for deterministic / structured sub-tasks
+        llm_quality = llm_provider.get_llm(tier="quality", max_tokens=4096)
+        llm_fast_small = llm_provider.get_llm(tier="fast", max_tokens=1200)
+        llm_fast_medium = llm_provider.get_llm(tier="fast", max_tokens=2000)
 
         # Initialize all agents
         self.research_agent = ResearchAgent(
-            llm=llm,
+            llm=llm_quality,
             retriever=retriever,
             web_search_tool=web_search_tool,
         )
         self.analyst_agent = AnalystAgent(
-            llm=llm,
+            llm=llm_fast_medium,
             retriever=retriever,
         )
         self.fact_checker_agent = FactCheckerAgent(
-            llm=llm,
+            llm=llm_fast_small,
             retriever=retriever,
             web_search_tool=web_search_tool,
         )
         self.visualizer_agent = VisualizerAgent(
-            llm=llm,
+            llm=llm_fast_small,
             output_dir=f"{output_dir}/charts",
         )
         self.writer_agent = WriterAgent(
-            llm=llm,
+            llm=llm_quality,
             retriever=retriever,
             output_format=self.config.get("output_format", "markdown"),
             output_dir=output_dir,
@@ -174,19 +178,26 @@ class Orchestrator:
         }
 
     def _run_analyst(self, state: ResearchState) -> Dict:
-        """LangGraph node: Analyst Agent"""
-        logger.info("\n--- Analyst Agent ---")
+        """
+        LangGraph node: Analyst Agent.
+
+        Runs concurrently with ``_run_fact_checker`` — both fan out from
+        research and fan in at the visualizer. Do NOT write to ``current_agent``
+        here (handled by reducer; kept free of concurrent churn).
+        """
+        logger.info("\n--- Analyst Agent (parallel) ---")
         context = {"research_results": state.get("research_results")}
         result = self.analyst_agent.execute(state["query"], context=context)
         return {
             "analysis_results": result,
-            "current_agent": "analyst",
             "agent_outputs": {"analyst": result},
         }
 
     def _run_fact_checker(self, state: ResearchState) -> Dict:
-        """LangGraph node: Fact-Checker Agent"""
-        logger.info("\n--- Fact-Checker Agent ---")
+        """
+        LangGraph node: Fact-Checker Agent (runs in parallel with Analyst).
+        """
+        logger.info("\n--- Fact-Checker Agent (parallel) ---")
 
         # Extract text to verify from research synthesis
         research = state.get("research_results", {})
@@ -205,9 +216,8 @@ class Orchestrator:
         result = self.fact_checker_agent.execute("Verify research findings", context=context)
         return {
             "fact_check_results": result,
-            "current_agent": "fact_checker",
             "agent_outputs": {"fact_checker": result},
-            "retry_count": state.get("retry_count", 0) + 1,
+            "retry_count": 1,  # additive reducer; no longer triggers retry loop
         }
 
     def _run_visualizer(self, state: ResearchState) -> Dict:

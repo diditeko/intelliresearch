@@ -1,4 +1,4 @@
-export type Intent = 'simple' | 'document' | 'research'
+export type Intent = 'simple' | 'meta' | 'document' | 'complex' | 'research'
 
 export type AgentName = 'research' | 'analyst' | 'fact_checker' | 'visualizer' | 'writer'
 export type AgentStatus = 'waiting' | 'running' | 'done' | 'failed'
@@ -9,6 +9,8 @@ export interface AgentCard {
   emoji: string
   status: AgentStatus
   error?: string
+  startedAt?: number
+  completedAt?: number
 }
 
 export interface Source {
@@ -17,6 +19,8 @@ export interface Source {
   source_type: 'web' | 'knowledge_base'
   relevance_score?: number
   content?: string
+  /** When multiple chunks come from the same file, count is the number of chunks merged. */
+  chunk_count?: number
 }
 
 export interface ResearchReport {

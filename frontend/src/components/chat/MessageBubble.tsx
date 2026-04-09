@@ -1,85 +1,99 @@
 import { clsx } from 'clsx'
-import { Loader2, AlertCircle } from 'lucide-react'
+import { AlertCircle, Sparkles } from 'lucide-react'
 import ReactMarkdown from 'react-markdown'
 import { AgentActivityCards } from './AgentActivityCards'
 import { RichResult } from './RichResult'
-import { useTheme } from '../../contexts/ThemeContext'
-import type { ChatMessage } from '../../types/chat'
+import type { ChatMessage, Intent } from '../../types/chat'
 
 interface Props { message: ChatMessage }
 
-const INTENT_BADGE: Record<string, string> = {
-  simple:   'bg-zinc-500/20 text-zinc-400',
-  document: 'bg-blue-500/20 text-blue-400',
-  research: 'bg-purple-500/20 text-purple-400',
-}
-const INTENT_BADGE_LIGHT: Record<string, string> = {
-  simple:   'bg-slate-100 text-slate-500',
-  document: 'bg-blue-50 text-blue-600',
-  research: 'bg-purple-50 text-purple-600',
-}
-const INTENT_LABEL: Record<string, string> = {
-  simple:   '💬 Chat',
-  document: '📄 Document',
-  research: '🔬 Research',
+const INTENT_META: Record<Intent, { label: string; icon: string; tone: string }> = {
+  simple:   { label: 'Chat',     icon: '💬', tone: 'simple' },
+  meta:     { label: 'Inventory',icon: '📚', tone: 'meta' },
+  document: { label: 'Document', icon: '📄', tone: 'document' },
+  complex:  { label: 'Research', icon: '🔬', tone: 'complex' },
+  research: { label: 'Research', icon: '🔬', tone: 'complex' },
 }
 
 export function MessageBubble({ message }: Props) {
-  const { theme } = useTheme()
-  const dark = theme === 'dark'
   const isUser = message.role === 'user'
 
   if (isUser) {
     return (
-      <div className="flex justify-end">
-        <div className="max-w-[75%] bg-blue-600 text-white px-4 py-2.5 rounded-2xl rounded-br-sm text-sm leading-relaxed">
+      <div className="flex justify-end animate-fade-in-up">
+        <div
+          className="max-w-[78%] px-4 py-3 rounded-3xl rounded-br-md text-[0.95rem] leading-relaxed text-[color:var(--accent-fg)] shadow-[var(--shadow-sm)]"
+          style={{ background: 'var(--accent)' }}
+        >
           {message.content}
         </div>
       </div>
     )
   }
 
+  const meta = message.intent ? INTENT_META[message.intent] : null
+
   return (
-    <div className="flex gap-3 max-w-[90%]">
-      {/* Avatar */}
-      <div className="w-7 h-7 rounded-full bg-gradient-to-br from-purple-500 to-blue-600 flex items-center justify-center text-white text-xs font-bold shrink-0 mt-0.5">
-        IR
+    <div className="flex gap-3 max-w-full animate-fade-in-up">
+      {/* Avatar — copper gradient orb */}
+      <div
+        className="w-9 h-9 rounded-full flex items-center justify-center shrink-0 mt-0.5 shadow-[var(--shadow-sm)] border border-th"
+        style={{
+          background:
+            'radial-gradient(circle at 30% 20%, var(--accent-strong), var(--accent) 60%, var(--surface-overlay) 100%)',
+        }}
+        aria-label="IntelliResearch"
+      >
+        <Sparkles className="w-4 h-4 text-[color:var(--accent-fg)]" strokeWidth={2.5} />
       </div>
 
-      <div className="flex-1 min-w-0">
+      <div className="flex-1 min-w-0 pt-0.5">
         {/* Intent badge */}
-        {message.intent && (
-          <span className={clsx(
-            'inline-block text-xs px-2 py-0.5 rounded-full mb-2',
-            dark
-              ? (INTENT_BADGE[message.intent] ?? 'bg-zinc-700 text-zinc-400')
-              : (INTENT_BADGE_LIGHT[message.intent] ?? 'bg-slate-100 text-slate-500'),
-          )}>
-            {INTENT_LABEL[message.intent] ?? message.intent}
+        {meta && (
+          <span
+            className="pill mb-2"
+            style={{
+              borderColor: `color-mix(in oklch, var(--intent-${meta.tone}) 40%, var(--border))`,
+              color: `var(--intent-${meta.tone})`,
+              background: `color-mix(in oklch, var(--intent-${meta.tone}) 12%, transparent)`,
+            }}
+          >
+            <span aria-hidden>{meta.icon}</span>
+            <span>{meta.label}</span>
           </span>
         )}
 
-        {/* Thinking spinner */}
+        {/* Thinking shimmer */}
         {message.thinking && !message.agents && (
-          <div className={clsx(
-            'flex items-center gap-2 text-sm py-1',
-            dark ? 'text-zinc-500' : 'text-slate-400',
-          )}>
-            <Loader2 className="w-4 h-4 animate-spin" />
-            <span>Thinking…</span>
+          <div className="my-1 space-y-2 max-w-[480px]">
+            <div className="h-3 rounded animate-shimmer" />
+            <div className="h-3 rounded animate-shimmer w-4/5" />
+            <div className="h-3 rounded animate-shimmer w-2/3" />
           </div>
         )}
 
-        {/* Agent activity cards */}
+        {/* Agent activity timeline */}
         {message.agents && <AgentActivityCards agents={message.agents} />}
 
         {/* Text reply */}
         {message.content && !message.thinking && (
-          <div className={clsx(
-            'prose prose-sm max-w-none leading-relaxed',
-            dark ? 'prose-invert text-zinc-200' : 'text-slate-700',
-          )}>
+          <div className="prose-ir max-w-none">
             <ReactMarkdown>{message.content}</ReactMarkdown>
+          </div>
+        )}
+
+        {/* Source pills (deduped by file in backend) */}
+        {message.sources && message.sources.length > 0 && !message.result && (
+          <div className="mt-3 flex flex-wrap gap-1.5">
+            {message.sources.slice(0, 8).map((src, i) => (
+              <span key={i} className="pill" title={src.title}>
+                <span aria-hidden>📎</span>
+                <span className="max-w-[200px] truncate">{src.title}</span>
+                {src.chunk_count && src.chunk_count > 1 && (
+                  <span className="text-muted-th">×{src.chunk_count}</span>
+                )}
+              </span>
+            ))}
           </div>
         )}
 
@@ -88,7 +102,12 @@ export function MessageBubble({ message }: Props) {
 
         {/* Error */}
         {message.error && (
-          <div className="flex items-start gap-2 text-red-400 text-sm mt-1 bg-red-500/10 px-3 py-2 rounded-lg">
+          <div
+            className={clsx(
+              'flex items-start gap-2 text-sm mt-2 px-3 py-2 rounded-xl border',
+              'bg-[color:var(--danger-soft)] border-[color:var(--danger-soft)] text-[color:var(--danger)]',
+            )}
+          >
             <AlertCircle className="w-4 h-4 mt-0.5 shrink-0" />
             <span>{message.error}</span>
           </div>

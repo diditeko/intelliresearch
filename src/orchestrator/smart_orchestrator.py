@@ -34,7 +34,7 @@ logger = logging.getLogger(__name__)
 # Classification dictionaries
 # ──────────────────────────────────────────────────────────────────────────────
 
-QueryType = Literal["simple", "document", "complex"]
+QueryType = Literal["simple", "meta", "document", "complex"]
 
 # Priority 1 — triggers full multi-agent pipeline
 _COMPLEX_PATTERNS = re.compile(
@@ -117,26 +117,72 @@ _GREETING_RE = re.compile(
     re.IGNORECASE,
 )
 
-# Document answer prompt template
-_DOC_PROMPT = """\
-You are IntelliResearch, an AI assistant with access to a knowledge base of uploaded documents.
+# Meta-query: user asks ABOUT the knowledge base itself (not its contents).
+# Must be answered from the document inventory, NOT from retrieved chunks,
+# because chunk counts never equal document counts.
+_META_QUERY_RE = re.compile(
+    r"\b("
+    # Counting
+    r"how\s+many\s+(documents?|files?|pdfs?|docs?|reports?|papers?)|"
+    r"number\s+of\s+(documents?|files?|pdfs?|docs?)|"
+    r"total\s+(documents?|files?|pdfs?|docs?)|"
+    # Listing / enumerating
+    r"list\s+(all\s+)?(documents?|files?|pdfs?|docs?|uploads?)|"
+    r"what\s+(documents?|files?|pdfs?|docs?)\s+(do\s+you\s+have|are\s+(there|uploaded|available|indexed)|exist)|"
+    r"which\s+(documents?|files?|pdfs?|docs?)|"
+    r"show\s+(me\s+)?(all\s+)?(documents?|files?|pdfs?|docs?|uploads?)|"
+    # Inventory / catalog
+    r"(document|file)\s+(list|inventory|catalog|index)|"
+    r"knowledge\s+base\s+(size|contents?|inventory)|"
+    # Indonesian
+    r"berapa\s+(banyak\s+)?(dokumen|file|laporan)|"
+    r"daftar\s+(dokumen|file)|"
+    r"(dokumen|file)\s+apa\s+saja"
+    r")\b",
+    re.IGNORECASE,
+)
 
-━━━ KNOWLEDGE BASE INVENTORY ({doc_count} documents) ━━━
+# Meta-query prompt — answered purely from inventory, never from excerpts.
+_META_PROMPT = """\
+You are IntelliResearch. The user is asking ABOUT the document inventory itself
+(how many docs exist, what's uploaded, etc.) — NOT about their contents.
+
+━━━ AUTHORITATIVE DOCUMENT INVENTORY ━━━
+Total documents in knowledge base: {doc_count}
+
 {doc_inventory}
 ━━━ END INVENTORY ━━━
 
-━━━ RETRIEVED EXCERPTS (most relevant chunks for this query) ━━━
+Rules (strict):
+1. The count of DOCUMENTS is exactly {doc_count}. Never count chunks, sources, or excerpts.
+2. When listing, use the exact filenames from the inventory above.
+3. Do NOT invent documents that aren't in the list.
+4. Be concise and direct.
+
+Question: {question}
+
+Answer:"""
+
+# Document answer prompt — for content questions, retrieval-grounded.
+_DOC_PROMPT = """\
+You are IntelliResearch, an AI assistant with access to a knowledge base of uploaded documents.
+
+━━━ KNOWLEDGE BASE INVENTORY ━━━
+Total documents available: {doc_count}
+{doc_inventory}
+━━━ END INVENTORY ━━━
+
+━━━ RETRIEVED EXCERPTS (chunks relevant to the query, may come from fewer files than listed) ━━━
 {context}
 ━━━ END EXCERPTS ━━━
 
-Rules:
-1. Use the inventory to answer questions about what documents exist, how many, etc.
-2. Use the retrieved excerpts to answer questions about document content.
-3. Cite inline as [Source N] when quoting from excerpts.
-4. If the content is not in the excerpts but the document exists in inventory, say:
-   "The document exists but the specific detail wasn't in the retrieved excerpts. \
-Try asking more specifically."
-5. Do not hallucinate numbers or dates.
+Critical rules:
+1. The authoritative document COUNT is {doc_count} — from the inventory above.
+   The excerpts section contains CHUNKS, not documents. Never count chunks as documents.
+2. For content questions, use the excerpts and cite inline as [Source N].
+3. If the answer is not in the excerpts but the document exists in inventory, say so and
+   suggest a more specific query.
+4. Do not hallucinate numbers, dates, or filenames.
 
 Question: {question}
 
@@ -233,6 +279,12 @@ class SmartOrchestrator:
             logger.debug("  → simple (greeting)")
             return "simple"
 
+        # Step 1.5 — meta-query about the knowledge base itself
+        # (must be checked before complex, otherwise "list documents about X" mis-routes)
+        if _META_QUERY_RE.search(text):
+            logger.debug("  → meta (inventory query)")
+            return "meta"
+
         # Step 2 — complex/analysis keywords (highest priority after greeting)
         if _COMPLEX_PATTERNS.search(text):
             logger.debug(f"  → complex (keyword: {_COMPLEX_PATTERNS.search(text).group()!r})")
@@ -290,6 +342,8 @@ class SmartOrchestrator:
         try:
             if intent == "simple":
                 return await self._handle_simple(query, session_id, emit)
+            elif intent == "meta":
+                return await self._handle_meta(query, session_id, emit)
             elif intent == "document":
                 return await self._handle_document(query, session_id, emit)
             else:
@@ -313,6 +367,62 @@ class SmartOrchestrator:
         await emit({"type": "reply", "content": answer, "sources": [], "session_id": session_id})
         return {"status": "ok", "intent": "simple", "answer": answer}
 
+    # ── Path 1.5: Meta — inventory-only (no retrieval) ────────────────────────
+
+    async def _handle_meta(self, query: str, session_id: str, emit) -> Dict:
+        """
+        Answer questions ABOUT the knowledge base itself (count, listing).
+
+        Skips retrieval entirely — retrieval returns *chunks*, and chunks never
+        equal documents. Uses the authoritative filesystem inventory only.
+        """
+        logger.info(f"[{session_id[:8]}] PATH meta — inventory only")
+        await emit({"type": "thinking"})
+
+        inventory_names = await asyncio.to_thread(_get_doc_inventory)
+        doc_count = len(inventory_names)
+
+        if inventory_names:
+            inventory_text = "\n".join(
+                f"  {i}. {name}" for i, name in enumerate(inventory_names, 1)
+            )
+        else:
+            inventory_text = "  (no documents indexed yet)"
+
+        prompt = _META_PROMPT.format(
+            doc_count=doc_count,
+            doc_inventory=inventory_text,
+            question=query,
+        )
+        response = await asyncio.to_thread(self.llm.invoke, prompt)
+        answer = response.content if hasattr(response, "content") else str(response)
+
+        # Expose inventory as "sources" so the frontend shows grouped files
+        sources = [
+            {
+                "title": name,
+                "source_type": "knowledge_base",
+                "content": "",
+                "relevance_score": 1.0,
+            }
+            for name in inventory_names
+        ]
+
+        logger.info(f"[{session_id[:8]}] meta reply: {doc_count} docs, {len(answer)} chars")
+        await emit({
+            "type": "reply",
+            "content": answer,
+            "sources": sources,
+            "session_id": session_id,
+        })
+        return {
+            "status": "ok",
+            "intent": "meta",
+            "answer": answer,
+            "doc_count": doc_count,
+            "documents": inventory_names,
+        }
+
     # ── Path 2: Document — RAG + LLM synthesis ───────────────────────────────
 
     async def _handle_document(self, query: str, session_id: str, emit) -> Dict:
@@ -330,7 +440,7 @@ class SmartOrchestrator:
         logger.info(f"[{session_id[:8]}] inventory: {len(inventory_names)} docs")
 
         # ── Retrieve relevant chunks ─────────────────────────────────────────
-        sources = []
+        sources: List[Dict[str, Any]] = []
         if self.retriever is None:
             logger.warning(f"[{session_id[:8]}] No retriever — using inventory only")
             context = "(Full-text search unavailable — retriever not loaded.)"
@@ -341,7 +451,9 @@ class SmartOrchestrator:
             if not raw_docs:
                 context = "(No matching excerpts found for this query.)"
             else:
-                context_parts = []
+                context_parts: List[str] = []
+                # Dedupe sources by filename while keeping order + best score
+                seen: Dict[str, Dict[str, Any]] = {}
                 for i, doc in enumerate(raw_docs, 1):
                     src_name = (
                         doc.metadata.get("filename")
@@ -350,14 +462,28 @@ class SmartOrchestrator:
                     )
                     snippet = doc.page_content[:1200].strip()
                     context_parts.append(f"[Source {i}: {src_name}]\n{snippet}")
-                    sources.append({
-                        "title": src_name,
-                        "source_type": "knowledge_base",
-                        "content": doc.page_content[:400],
-                        "relevance_score": float(doc.metadata.get("score", 0.0)),
-                    })
+
+                    score = float(doc.metadata.get("score", 0.0))
+                    if src_name in seen:
+                        seen[src_name]["chunk_count"] += 1
+                        if score > seen[src_name]["relevance_score"]:
+                            seen[src_name]["relevance_score"] = score
+                    else:
+                        seen[src_name] = {
+                            "title": src_name,
+                            "source_type": "knowledge_base",
+                            "content": doc.page_content[:400],
+                            "relevance_score": score,
+                            "chunk_count": 1,
+                        }
                     logger.debug(f"  chunk[{i}] {src_name} — {len(doc.page_content)} chars")
+
                 context = "\n\n".join(context_parts)
+                sources = list(seen.values())
+                logger.info(
+                    f"[{session_id[:8]}] {len(raw_docs)} chunks from "
+                    f"{len(sources)} distinct documents"
+                )
 
         # ── Synthesise ───────────────────────────────────────────────────────
         prompt = _DOC_PROMPT.format(
@@ -480,6 +606,14 @@ def _run_tests():
         ("Hello!",                                           "simple"),
         ("Thanks",                                           "simple"),
         ("What time is it?",                                 "simple"),
+        # ── Meta (inventory queries)
+        ("How many documents do you have?",                  "meta"),
+        ("How many docs are uploaded?",                      "meta"),
+        ("List all documents",                               "meta"),
+        ("What files are available?",                        "meta"),
+        ("Show me all uploads",                              "meta"),
+        ("Berapa banyak dokumen?",                           "meta"),
+        ("Daftar dokumen",                                   "meta"),
         # ── Document
         ("What is BCA revenue 2024?",                        "document"),
         ("BCA total profit last year",                       "document"),
