@@ -109,7 +109,7 @@ export function MessageList({ messages }: Props) {
 
           <div className="mt-10 flex items-center gap-2 text-[0.7rem] uppercase tracking-[0.14em] text-muted-th">
             <span className="h-px w-8 bg-[color:var(--border)]" />
-            <span>Powered by Claude · Sonnet & Haiku</span>
+            <span>Version 1.01</span>
             <span className="h-px w-8 bg-[color:var(--border)]" />
           </div>
         </div>
